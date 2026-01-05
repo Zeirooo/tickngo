@@ -1,0 +1,74 @@
+version: '3.8'
+services:
+  # PHP
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tickngo_app
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./src:/var/www/html
+      - ./src/storage/qr:/var/www/html/storage/qr
+    environment:
+      - DB_HOST=${DB_HOST:-db}
+      - DB_PORT=${DB_PORT:-3306}
+      - DB_NAME=${DB_NAME:-tickngo}
+      - DB_USER=${DB_USER:-tickngo_user}
+      - DB_PASS=${DB_PASS:-tickngo_password}
+      - SECRET_KEY=${SECRET_KEY:-your-32-character-secret-key-here!!}
+      - SECRET_IV=${SECRET_IV:-your-16-char-iv!!}
+      - APP_URL=${APP_URL:-http://localhost:8080}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tickngo_network
+
+
+  # MySQL
+  db:
+    image: mysql:8.0
+    container_name: tickngo_db
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:-root_password_123}
+      - MYSQL_DATABASE=${DB_NAME:-tickngo}
+      - MYSQL_USER=${DB_USER:-tickngo_user}
+      - MYSQL_PASSWORD=${DB_PASS:-tickngo_password}
+    volumes:
+      - tickngo_mysql_data:/var/lib/mysql
+      - ./src/sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root_password_123}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - tickngo_network
+
+  # phpMyAdmin
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: tickngo_phpmyadmin
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    environment:
+      - PMA_HOST=db
+      - PMA_PORT=3306
+    depends_on:
+      - db
+    networks:
+      - tickngo_network
+
+volumes:
+  tickngo_mysql_data:
+
+networks:
+  tickngo_network:
+    driver: bridge

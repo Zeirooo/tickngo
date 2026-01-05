@@ -1,0 +1,18 @@
+# Environment
+.env
+
+# Docker
+db_data/
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Vendor / cache
+vendor/
+node_modules/
+
+# IDE
+.vscode/
+.idea/
